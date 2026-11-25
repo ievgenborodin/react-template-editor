@@ -1,174 +1,131 @@
-import React, { Component } from 'react'
-import Checkbox from '@material-ui/core/Checkbox';
-import FormControlLabel from '@material-ui/core/FormControlLabel';
-import FormControl from '@material-ui/core/FormControl';
-import InputLabel from '@material-ui/core/InputLabel';
-import Select from '@material-ui/core/Select';
-import MenuItem from '@material-ui/core/MenuItem';
-import TextField from '@material-ui/core/TextField';
-
+import { useState } from 'react'
+import Checkbox from '@mui/material/Checkbox'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import FormControl from '@mui/material/FormControl'
+import InputLabel from '@mui/material/InputLabel'
+import Select from '@mui/material/Select'
+import MenuItem from '@mui/material/MenuItem'
+import TextField from '@mui/material/TextField'
 import { Form, Spacer, FormButton, ErrorText } from './Styled'
-import { capitalize } from '../helpers';
+import { capitalize } from '../helpers'
 
+function initialData(fieldList, source) {
+    return fieldList.reduce((data, item) => {
+        data[item.name] = source && item.name in source ? source[item.name] : item.default
+        return data
+    }, {})
+}
 
-class CellForm extends Component {
-    
-    constructor(props) {
-        super(props)        
-        
-        let data = {};
-        props.fields.map(item=>{
-            data[item.name] = (props.data && (item.name in props.data)) ? props.data[item.name] : item.default;
-            return null;
-        });
+export default function CellForm({ fields, data: source, activeTab, cell, theme, onSubmit }) {
+    const [data, setData] = useState(() => initialData(fields, source))
+    const [errors, setErrors] = useState(null)
+    const isNew = !source || !Object.keys(source).length
+    const errorKeys = errors ? Object.keys(errors) : []
 
-        this.state = {
-            isNew: Object.keys(props.data).length ? false : true, 
-            fields: props.fields,
-            data: data,
-            errorKeys: [],
-            errors: null,
-            id: props.cell.id
-        }
-        this.handleChange = this.handleChange.bind(this)
-        this.handleSubmit = this.handleSubmit.bind(this)
-        this.validate = this.validate.bind(this)
-        this.filterErrors = this.filterErrors.bind(this)
+    function handleChange(key, value) {
+        setData(current => current[key] === value ? current : { ...current, [key]: value })
     }
 
-    componentWillReceiveProps(nextProps) {
-        if (nextProps.activeTab !== this.props.activeTab) {
-            let data = {};
-            nextProps.fields.map(item=>{
-                data[item.name] = (nextProps.data && (item.name in nextProps.data)) ? nextProps.data[item.name] : item.default;
-            });
-            this.setState({ fields: nextProps.fields, errors: null, errorKeys: [], data: data });
-        }
+    function handleSubmit(event) {
+        event.preventDefault()
+        const keys = event.currentTarget.dataset.keys.split(',')
+        if (validate(keys, data)) return
+        onSubmit({ id: cell.id, type: activeTab, params: data })
     }
 
-    handleChange(key, value) {
-        const { data } = this.state;
-        if (!data.key || (data.key != value))
-            this.setState({
-                data: {...data, [key]: value}
-            });
+    function handleDelete(event) {
+        event.preventDefault()
+        onSubmit({ id: cell.id })
     }
 
-    handleSubmit(e) {
-        e.preventDefault();
-        const { data, id } = this.state; 
-        if (this.validate(e.currentTarget.dataset.keys.split(','), data))
-            return false;
-        this.props.onSubmit({ id, type: this.props.activeTab, params: data })
-    }
+    function validate(keys, values) {
+        const errorsRaw = {}
 
-    validate(keys, values) {
-        let errors = {};
-    
-        // width 
-        if (!values.width)
-            errors.width = 'Please enter cell\'s width';
-        else if (!(values.width > 0))
-            errors.width = 'Width has to be a positive number';
-        // ratio    
-        if (!values.ratio)
-            errors.ratio = 'Please enter cell\'s ratio';            
-        else if (!/^\d+:\d+$/i.test(values.ratio)) 
-            errors.ratio = 'Invalid ratio [D:D]';
-        // alignment
-        if (!values.align)
-            errors.aling = 'Please enter cell\'s alignment';  
-        // shape
-        if (!values.shape)
-            errors.shape = 'Please specify element shape';           
-        // lines 
-        if (!values.lines)
-            errors.lines = 'Please enter number of lines';
-        else if (!(values.lines > 0))
-            errors.lines = 'Line number has to be a positive number';
-        // columns
-        if (!values.columns)
-            errors.columns = 'Please enter number of columns';            
-        else if (!(values.columns > 0))
-            errors.columns = 'Column number has to be a positive number';
-        // text type
-        if (!values.type)
-            errors.type = 'Please specify text type';
-    
-        return this.filterErrors(errors, Object.keys(values).concat(keys));
-    }
+        if (!values.width) errorsRaw.width = 'Please enter cell\'s width'
+        else if (!(values.width > 0)) errorsRaw.width = 'Width has to be a positive number'
 
-    filterErrors(errorsRaw, keys) {
-        let errors = Object.keys(errorsRaw)
+        if (!values.ratio) errorsRaw.ratio = 'Please enter cell\'s ratio'
+        else if (!/^\d+:\d+$/i.test(values.ratio)) errorsRaw.ratio = 'Invalid ratio [D:D]'
+
+        if (!values.align) errorsRaw.align = 'Please enter cell\'s alignment'
+
+        if (!values.shape) errorsRaw.shape = 'Please specify element shape'
+
+        if (!values.lines) errorsRaw.lines = 'Please enter number of lines'
+        else if (!(values.lines > 0)) errorsRaw.lines = 'Line number has to be a positive number'
+
+        if (!values.columns) errorsRaw.columns = 'Please enter number of columns'
+        else if (!(values.columns > 0)) errorsRaw.columns = 'Column number has to be a positive number'
+
+        if (!values.type) errorsRaw.type = 'Please specify text type'
+
+        const nextErrors = Object.keys(errorsRaw)
             .filter(key => keys.includes(key))
-            .reduce((obj, key) => { return {...obj, [key]: errorsRaw[key] }; }, {});
+            .reduce((obj, key) => ({ ...obj, [key]: errorsRaw[key] }), {})
 
-        // return results
-        let hasErrors = Object.keys(errors).length ? true : false;
-        if (hasErrors) { 
-            let firstKey = Object.keys(errors)[0];
-            errors = {[firstKey]: errors[firstKey]};
-        } else errors = null;
-        this.setState({errors: errors})
-        return hasErrors;
+        const firstKey = Object.keys(nextErrors)[0]
+        const visible = firstKey ? { [firstKey]: nextErrors[firstKey] } : null
+        setErrors(visible)
+        return Boolean(visible)
     }
 
-    render() {
-        const { theme } = this.props;
-        const { data, fields, errors, isNew } = this.state;
-        let errorKeys = errors ? Object.keys(errors) : [];
-        return (
-            <Form onSubmit={e => this.handleSubmit(e)} data-keys={fields.map(k => k.name).join(',')}>
-                {fields.map((item,f) => {
-                    let key = this.props.activeTab + '-' + item.name;
-                    return item.type == 'checkbox' ? (
+    return (
+        <Form onSubmit={handleSubmit} data-keys={fields.map(item => item.name).join(',')}>
+            {fields.map(item => {
+                const key = `${activeTab}-${item.name}`
+                if (item.type == 'checkbox') {
+                    return (
                         <FormControlLabel
                             key={key}
                             control={
                                 <Checkbox
-                                checked={data[item.name]}
-                                onChange={e => this.handleChange(item.name, e.currentTarget.checked)}
+                                    checked={Boolean(data[item.name])}
+                                    onChange={event => handleChange(item.name, event.target.checked)}
                                 />
                             }
                             label={item.label}
-                            />
-                    ) : item.type == 'select' ? (
-                        <FormControl key={key} error={errorKeys.includes(item.name)}>
-                            <InputLabel>{item.label}</InputLabel>
+                        />
+                    )
+                }
+                if (item.type == 'select') {
+                    return (
+                        <FormControl key={key} fullWidth error={errorKeys.includes(item.name)}>
+                            <InputLabel id={`${key}-label`}>{item.label}</InputLabel>
                             <Select
-                                value={data[item.name]}
-                                onChange={e => this.handleChange(item.name, e.currentTarget.dataset.value)}
-                             >
-                                {item.options.map((option, o) => 
-                                    <MenuItem key={`option-${f}-${o}`} value={option}>{capitalize(option)}</MenuItem>)}
+                                labelId={`${key}-label`}
+                                label={item.label}
+                                value={data[item.name] ?? ''}
+                                onChange={event => handleChange(item.name, event.target.value)}
+                            >
+                                {item.options.map(option => (
+                                    <MenuItem key={option} value={option}>{capitalize(option)}</MenuItem>
+                                ))}
                             </Select>
                         </FormControl>
-                    ) : (
-                        <TextField
-                            key={key}
-                            label={item.label}
-                            defaultValue={data[item.name]}
-                            type={item.type}
-                            onChange={e => this.handleChange(item.name, e.currentTarget.value)}
-                            error={errorKeys.includes(item.name)}
-                            />
                     )
-                })}
+                }
+                return (
+                    <TextField
+                        key={key}
+                        fullWidth
+                        label={item.label}
+                        value={data[item.name] ?? ''}
+                        type={item.type}
+                        onChange={event => handleChange(item.name, event.target.value)}
+                        error={errorKeys.includes(item.name)}
+                    />
+                )
+            })}
 
-                <Spacer/>
- 
-                {errors ? 
-                    <ErrorText theme={theme}>{Object.values(errors)[0]}<Spacer/></ErrorText>:null}
-                
-                <Spacer size="15px" />
-                
-                <FormButton theme={theme} capitalize full type="submit">Save</FormButton>
-
-                {isNew ? null : 
-                    <FormButton theme={theme} full onClick={e=>{e.preventDefault(); this.props.onSubmit({id: this.state.id})}} background="none">Delete</FormButton>} 
-            </Form>
-        )
-    }
+            <Spacer />
+            {errors ? <ErrorText>{Object.values(errors)[0]}<Spacer /></ErrorText> : null}
+            <Spacer size="15px" />
+            <FormButton theme={theme} capitalize full type="submit">Save</FormButton>
+            {isNew ? null : (
+                <FormButton theme={theme} full type="button" onClick={handleDelete} background="none">
+                    Delete
+                </FormButton>
+            )}
+        </Form>
+    )
 }
-
-export default CellForm

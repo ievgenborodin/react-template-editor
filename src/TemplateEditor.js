@@ -1,217 +1,147 @@
-import React, { Component } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import dragula from 'dragula'
+import { createGlobalStyle } from 'styled-components'
 import Block from './components/Block'
-import Dragula from 'react-dragula';
 import { EditorWrap, LocalContainer, AddBlockButton, ToolsWrap, Tool } from './components/Styled'
 
-import { injectGlobal } from 'styled-components'
-injectGlobal`
+const DragulaStyles = createGlobalStyle`
     .gu-mirror {
         position: fixed !important;
         margin: 0 !important;
         z-index: 9999 !important;
         opacity: 0.8;
-        -ms-filter: "progid:DXImageTransform.Microsoft.Alpha(Opacity=80)";
-        filter: alpha(opacity=80);
     }
     .gu-hide {
         display: none !important;
     }
     .gu-unselectable {
-        -webkit-user-select: none !important;
-        -moz-user-select: none !important;
-        -ms-user-select: none !important;
         user-select: none !important;
     }
     .gu-transit {
         opacity: 0.2;
-        -ms-filter: "progid:DXImageTransform.Microsoft.Alpha(Opacity=20)";
-        filter: alpha(opacity=20);
     }
 `
 
-
-class TemplateEditor extends Component {
-    constructor(props) {
-        super(props)
-
-        this.currId = props.structure ? Math.max(...props.structure.map( item => item.id.split('_')[1] )) : 0;        
-        
-        this.state = {
-            isReorderMode: false,
-            isResizeMode: false,
-            blocks: props.structure || [{id: '_'+this.currId}]
-        }
-        console.log('block', props.structure || [{id: '_'+this.currId}])
-
-        this.addBlock = this.addBlock.bind(this)
-        this.removeBlock = this.removeBlock.bind(this)
-        this.handleSync = this.handleSync.bind(this)
-        this.toggleReorderMode = this.toggleReorderMode.bind(this)
-        this.disableResizeMode = this.disableResizeMode.bind(this)
-    }
-
-    componentDidMount() {
-//        this.toggleReorderMode();
-    }
-
-    handleSync (blockId, data) {
-        const { blocks } = this.state;
-        // find index of current block 
-        let bi = blocks.map(function(b) { return b.id; }).indexOf(blockId);
-        let newBlocks = [
-            ...blocks.slice(0, bi),
-            data,
-            ...blocks.slice(bi+1, blocks.length)
-        ]
-        this.setState({
-            blocks: newBlocks
-        })
-        console.log('new blocks', newBlocks)
-        if (this.props.onChange)
-            this.props.onChange([...newBlocks]);  
-    }
-
-
-    /** 
-     * Add Block
-     * 
-     */
-    addBlock (id) {
-        this.setState({
-            blocks: [...this.state.blocks, {id}]
-        })
-    }
-
-    /** 
-     * Remove Block
-     * 
-     */
-    removeBlock (blockId) {
-        const { blocks } = this.state;
-        this.setState({
-            blocks: blocks.filter(b => b.id != blockId)
-        })
-    }
-
-
-    disableResizeMode () {
-        if (this.state.isResizeMode)
-            this.setState({
-                isResizeMode: false
-            })
-    }
-
-    toggleReorderMode () {
-        if (this.state.isReorderMode) {
-            // enable
-            let self = this,
-                parent = this.refs.dragulaWrap;
-        
-            this.drake = Dragula([parent], {});
-            
-            this.drake.on('dragend', function() {
-                let newOrder = [], blockId, indexOne, indexTwo;
-        
-                let children = parent.childNodes;
-                for (let i=0; i<children.length; i++) 
-                    newOrder.push(children[i].dataset.id);
-                
-                let blocks = self.state.blocks;
-
-                let oldOrder = blocks.map(function(b) { return b.id; });
-
-                if (oldOrder.join(',') != newOrder.join(',')) {                    
-                    // find updated elements 
-                    newOrder.some(id1 => {
-                        let test = oldOrder.indexOf(id1) !== newOrder.indexOf(id1);
-                        if (test) {
-                            blockId = id1;
-                            indexOne = oldOrder.indexOf(id1);
-                            indexTwo = newOrder.indexOf(id1);
-                        }  
-                        // will break loop after first occurance 
-                        return test;
-                    })
-
-                    let newBlocks = [...blocks];
-                    newBlocks.splice(indexOne, 1);
-                    newBlocks.splice(indexTwo, 0, blocks.find(b => b.id == blockId));
-
-                    self.setState({ blocks: newBlocks});
-                    if (self.props.onChange)
-                        self.props.onChange([...newBlocks]);  
-                }
-            });
-        } else {
-            // disable 
-            this.drake && 
-                this.drake.destroy();
-        }
-    }    
-
-
-    render() {
-        const { blocks, isReorderMode, isResizeMode } = this.state;
-        const { addBlock, removeBlock, handleSync, disableResizeMode } = this;
-        const { theme } = this.props;
-        return (
-            <EditorWrap>
-                <ToolsWrap>
-                    <Tool 
-                        name="reorder" active={isReorderMode}
-                        onClick={e=> { this.setState({isReorderMode: !isReorderMode}, this.toggleReorderMode) }} 
-                        />
-                    <Tool 
-                        name="resize" active={isResizeMode}
-                        onClick={e=> { this.setState({isResizeMode: !isResizeMode}) }} 
-                        />
-                </ToolsWrap>
-                
-                <div ref="dragulaWrap">
-                {blocks.map(block => 
-                    <div key={`block-${block.id}`} data-id={block.id}>
-                        <Block {...{isResizeMode, isReorderMode, disableResizeMode, theme}}
-                            blockId={block.id} 
-                            onDelete={removeBlock} 
-                            isOnlyBlock={blocks.length > 1 ? false : true} 
-                            defaults={block}
-                            onSync={handleSync} 
-                            />
-                    </div>
-                )}
-                </div>
-
-                <LocalContainer>
-                    <AddBlockButton onClick={e=> addBlock('_'+(++this.currId))} name="down"/>                    
-                </LocalContainer>
-            </EditorWrap>
-        )
+export const defaultTheme = {
+    colors: {
+        primary: '#3f2b4f',
+        secondary: '#b40766',
+        textDark: '#333',
+        textLight: '#eee',
+        textSuccess: '#137913',
+        textError: '#ef3846'
+    },
+    fonts: {
+        h1Family: 'Roboto',
+        h2Family: 'Roboto',
+        h3Family: 'Roboto',
+        h4Family: 'Roboto',
+        h5Family: 'Roboto',
+        h6Family: 'Roboto',
+        pFamily: 'Roboto'
     }
 }
 
-TemplateEditor.defaultProps = {
-    theme: {
-        colors: {
-            primary: '#3f2b4f',
-            secondary: '#b40766',
-            textDark: '#333',
-            textLight: '#eee',
-            textSuccess: '#137913',
-            textError: '#ef3846'    
-        },
-        fonts: {
-            h1Family: 'Roboto',
-            h2Family: 'Roboto',
-            h3Family: 'Roboto',
-            h4Family: 'Roboto',
-            h5Family: 'Roboto',
-            h6Family: 'Roboto',
-            pFamily: 'Roboto'
+function maxBlockNumber(structure) {
+    if (!structure || !structure.length) return 0
+    return Math.max(...structure.map(item => Number(String(item.id).split('_')[1]) || 0))
+}
+
+export default function TemplateEditor({ theme = defaultTheme, structure = null, onChange }) {
+    const idRef = useRef(maxBlockNumber(structure))
+    const [blocks, setBlocks] = useState(structure || [{ id: `_${idRef.current}` }])
+    const [isReorderMode, setIsReorderMode] = useState(false)
+    const [isResizeMode, setIsResizeMode] = useState(false)
+    const containerRef = useRef(null)
+    const blocksRef = useRef(blocks)
+    const onChangeRef = useRef(onChange)
+    blocksRef.current = blocks
+    onChangeRef.current = onChange
+
+    useEffect(() => {
+        if (!isReorderMode || !containerRef.current) return undefined
+        const parent = containerRef.current
+        const drake = dragula([parent])
+
+        function onDrop() {
+            const newOrder = Array.from(parent.children).map(node => node.dataset.id)
+            const current = blocksRef.current
+            const oldOrder = current.map(block => block.id)
+            current.forEach(block => {
+                const node = parent.querySelector(`[data-id="${block.id}"]`)
+                if (node) parent.appendChild(node)
+            })
+            if (oldOrder.join(',') === newOrder.join(',')) return
+
+            const byId = new Map(current.map(block => [block.id, block]))
+            const next = newOrder.map(id => byId.get(id)).filter(Boolean)
+            blocksRef.current = next
+            setBlocks(next)
+            if (onChangeRef.current) onChangeRef.current(next)
         }
-    },
-    structure: null,
-    onChange: (data) => {console.log('structure data: ', data)}
-};
 
+        drake.on('drop', onDrop)
+        return () => drake.destroy()
+    }, [isReorderMode])
 
-export default TemplateEditor
+    function commit(next) {
+        blocksRef.current = next
+        setBlocks(next)
+        if (onChange) onChange(next)
+    }
+
+    function handleSync(blockId, data) {
+        commit(blocksRef.current.map(block => block.id === blockId ? data : block))
+    }
+
+    function addBlock() {
+        idRef.current += 1
+        commit([...blocksRef.current, { id: `_${idRef.current}` }])
+    }
+
+    function removeBlock(blockId) {
+        commit(blocksRef.current.filter(block => block.id !== blockId))
+    }
+
+    function disableResizeMode() {
+        setIsResizeMode(false)
+    }
+
+    return (
+        <EditorWrap>
+            <DragulaStyles />
+            <ToolsWrap>
+                <Tool
+                    name="reorder"
+                    active={isReorderMode}
+                    onClick={() => setIsReorderMode(current => !current)}
+                />
+                <Tool
+                    name="resize"
+                    active={isResizeMode}
+                    onClick={() => setIsResizeMode(current => !current)}
+                />
+            </ToolsWrap>
+            <div ref={containerRef}>
+                {blocks.map(block => (
+                    <div key={block.id} data-id={block.id}>
+                        <Block
+                            isResizeMode={isResizeMode}
+                            isReorderMode={isReorderMode}
+                            disableResizeMode={disableResizeMode}
+                            theme={theme}
+                            blockId={block.id}
+                            onDelete={removeBlock}
+                            isOnlyBlock={blocks.length === 1}
+                            defaults={block}
+                            onSync={handleSync}
+                        />
+                    </div>
+                ))}
+            </div>
+            <LocalContainer>
+                <AddBlockButton onClick={addBlock} name="down" />
+            </LocalContainer>
+        </EditorWrap>
+    )
+}

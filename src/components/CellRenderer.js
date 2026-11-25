@@ -1,52 +1,32 @@
-import React from 'react'
-import { HeightHelper, CellWrap, RenderedCellWrap, RenderedCellImage, 
+import { HeightHelper, CellWrap, RenderedCellWrap, RenderedCellImage,
          RenderedLabel, RenderedTextCellWrap, RenderedTextLine, TextColumn } from './Styled'
 
-/** 
- * Cell Renderer Component  
- * 
- */
-const CellRenderer = (props) => {
-    let content;
-    // set content 
-    switch (props.cell.type) 
-    {
-        case 'image': 
-            content = <ImageCell {...props.cell.params} />; 
-            break;
-
-        case 'video': 
-            content = <VideoCell {...props.cell.params} />; 
-            break; 
-        
-        case 'text': 
-        default: 
-            content = <TextCell {...props.cell.params} />; 
-    }
-    const { openCell, modifyCell, ic, ir, is } = props;
-    // render
+export default function CellRenderer({ cell, openCell, ic, ir, is, modifyCell }) {
     return (
-        <CellWrap {...props.cell.params}>
-            <div onClick={e => openCell(e, ic, ir, is, modifyCell)}>{content}</div>      
+        <CellWrap padding={cell.params && cell.params.padding}>
+            <div onClick={event => openCell(event, ic, ir, is, modifyCell)}>
+                {renderContent(cell)}
+            </div>
         </CellWrap>
     )
 }
-export default CellRenderer;
 
+function renderContent(cell) {
+    const params = cell.params || {}
+    if (cell.type === 'image') return <ImageCell {...params} />
+    if (cell.type === 'video') return <VideoCell {...params} />
+    return <TextCell {...params} />
+}
 
-/** 
- * [ Image ]  
- * 
- */
-const ImageCell = (props) => {
-    let ratioParts = props.ratio.split(':'),
-        height = 100 * ratioParts[1] / ratioParts[0],
-        align = props.align === 'center' ? 'none' : props.align;
+function ImageCell(props) {
+    const ratioParts = String(props.ratio || '1:1').split(':')
+    const height = 100 * ratioParts[1] / ratioParts[0]
+    const align = props.align === 'center' ? 'none' : props.align
 
     return (
         <RenderedCellWrap {...props}>
             <HeightHelper {...props} height={height}>
-                <span></span>
+                <span />
             </HeightHelper>
             <div>
                 <RenderedCellImage {...props} align={align}>
@@ -57,43 +37,36 @@ const ImageCell = (props) => {
     )
 }
 
+function TextCell(props) {
+    const align = props.align === 'center' ? 'none' : props.align
+    const columns = Number(props.columns) || 1
+    const lines = Number(props.lines) || 1
+    const columnSize = 100 / columns
 
-/** 
- * [ Text ]  
- * 
- */
-const TextCell = (props) => {
-    let align = props.align === 'center' ? 'none' : props.align,
-        columnSize = 100 / +props.columns;
     return (
         <RenderedTextCellWrap {...props}>
-            {Array.from(Array(+props.columns)).map((c,j) => 
-                <TextColumn key={`column-${j}`} width={columnSize}>
-                    {Array.from(Array(+props.lines)).map((l,i) => 
-                        <RenderedTextLine key={`column-${j}-line-${i}`} {...props} align={align}>
-                            <div></div>
+            {Array.from({ length: columns }, (_, columnIndex) => (
+                <TextColumn key={`column-${columnIndex}`} width={columnSize}>
+                    {Array.from({ length: lines }, (_, lineIndex) => (
+                        <RenderedTextLine key={`column-${columnIndex}-line-${lineIndex}`} {...props} align={align}>
+                            <div />
                         </RenderedTextLine>
-                    )}
-                </TextColumn> 
-            )}
+                    ))}
+                </TextColumn>
+            ))}
         </RenderedTextCellWrap>
     )
 }
 
-
-/** 
- * [ Video ]  
- * 
- */
-const VideoCell = (props) => {
-    let ratioParts = props.ratio.split(':'),
-        height = 100 * ratioParts[1] / ratioParts[0],
-        align = props.align === 'center' ? 'none' : props.align;
+function VideoCell(props) {
+    const ratioParts = String(props.ratio || '1:1').split(':')
+    const height = 100 * ratioParts[1] / ratioParts[0]
+    const align = props.align === 'center' ? 'none' : props.align
 
     return (
         <RenderedCellWrap {...props}>
             <HeightHelper {...props} height={height}>
-                <span></span>
+                <span />
             </HeightHelper>
             <div>
                 <RenderedCellImage {...props} align={align}>
