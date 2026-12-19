@@ -1,5 +1,6 @@
 # dependencies
 /node_modules
+/dist
 
 # production
 /public/app.js
@@ -14,3 +15,4 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+

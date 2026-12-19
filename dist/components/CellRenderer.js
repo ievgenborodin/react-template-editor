@@ -1,211 +1,93 @@
-var _jsxFileName = "/usr/share/nginx/html/react-template-editor/src/components/CellRenderer.js";
-import React from 'react';
 import { HeightHelper, CellWrap, RenderedCellWrap, RenderedCellImage, RenderedLabel, RenderedTextCellWrap, RenderedTextLine, TextColumn } from './Styled';
-/** 
- * Cell Renderer Component  
- * 
- */
-
-var CellRenderer = function CellRenderer(props) {
-  var content; // set content 
-
-  switch (props.cell.type) {
-    case 'image':
-      content = React.createElement(ImageCell, Object.assign({}, props.cell.params, {
-        __source: {
-          fileName: _jsxFileName,
-          lineNumber: 15
-        },
-        __self: this
-      }));
-      break;
-
-    case 'video':
-      content = React.createElement(VideoCell, Object.assign({}, props.cell.params, {
-        __source: {
-          fileName: _jsxFileName,
-          lineNumber: 19
-        },
-        __self: this
-      }));
-      break;
-
-    case 'text':
-    default:
-      content = React.createElement(TextCell, Object.assign({}, props.cell.params, {
-        __source: {
-          fileName: _jsxFileName,
-          lineNumber: 24
-        },
-        __self: this
-      }));
-  }
-
-  var openCell = props.openCell,
-      modifyCell = props.modifyCell,
-      ic = props.ic,
-      ir = props.ir,
-      is = props.is; // render
-
-  return React.createElement(CellWrap, Object.assign({}, props.cell.params, {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 29
-    },
-    __self: this
-  }), React.createElement("div", {
-    onClick: function onClick(e) {
-      return openCell(e, ic, ir, is, modifyCell);
-    },
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 30
-    },
-    __self: this
-  }, content));
-};
-
-export default CellRenderer;
-/** 
- * [ Image ]  
- * 
- */
-
-var ImageCell = function ImageCell(props) {
-  var ratioParts = props.ratio.split(':'),
-      height = 100 * ratioParts[1] / ratioParts[0],
-      align = props.align === 'center' ? 'none' : props.align;
-  return React.createElement(RenderedCellWrap, Object.assign({}, props, {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 47
-    },
-    __self: this
-  }), React.createElement(HeightHelper, Object.assign({}, props, {
-    height: height,
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 48
-    },
-    __self: this
-  }), React.createElement("span", {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 49
-    },
-    __self: this
-  })), React.createElement("div", {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 51
-    },
-    __self: this
-  }, React.createElement(RenderedCellImage, Object.assign({}, props, {
-    align: align,
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 52
-    },
-    __self: this
-  }), React.createElement(RenderedLabel, {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 53
-    },
-    __self: this
-  }, props.label || ''))));
-};
-/** 
- * [ Text ]  
- * 
- */
-
-
-var TextCell = function TextCell(props) {
-  var align = props.align === 'center' ? 'none' : props.align,
-      columnSize = 100 / +props.columns;
-  return React.createElement(RenderedTextCellWrap, Object.assign({}, props, {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 69
-    },
-    __self: this
-  }), Array.from(Array(+props.columns)).map(function (c, j) {
-    return React.createElement(TextColumn, {
-      key: "column-".concat(j),
-      width: columnSize,
-      __source: {
-        fileName: _jsxFileName,
-        lineNumber: 71
-      },
-      __self: this
-    }, Array.from(Array(+props.lines)).map(function (l, i) {
-      return React.createElement(RenderedTextLine, Object.assign({
-        key: "column-".concat(j, "-line-").concat(i)
-      }, props, {
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+export default function CellRenderer({
+  cell,
+  openCell,
+  ic,
+  ir,
+  is,
+  modifyCell
+}) {
+  return /*#__PURE__*/_jsx(CellWrap, {
+    padding: cell.params && cell.params.padding,
+    children: /*#__PURE__*/_jsx("div", {
+      onClick: event => openCell(event, ic, ir, is, modifyCell),
+      children: renderContent(cell)
+    })
+  });
+}
+function renderContent(cell) {
+  const params = cell.params || {};
+  if (cell.type === 'image') return /*#__PURE__*/_jsx(ImageCell, {
+    ...params
+  });
+  if (cell.type === 'video') return /*#__PURE__*/_jsx(VideoCell, {
+    ...params
+  });
+  return /*#__PURE__*/_jsx(TextCell, {
+    ...params
+  });
+}
+function ImageCell(props) {
+  const ratioParts = String(props.ratio || '1:1').split(':');
+  const height = 100 * ratioParts[1] / ratioParts[0];
+  const align = props.align === 'center' ? 'none' : props.align;
+  return /*#__PURE__*/_jsxs(RenderedCellWrap, {
+    ...props,
+    children: [/*#__PURE__*/_jsx(HeightHelper, {
+      ...props,
+      height: height,
+      children: /*#__PURE__*/_jsx("span", {})
+    }), /*#__PURE__*/_jsx("div", {
+      children: /*#__PURE__*/_jsx(RenderedCellImage, {
+        ...props,
         align: align,
-        __source: {
-          fileName: _jsxFileName,
-          lineNumber: 73
-        },
-        __self: this
-      }), React.createElement("div", {
-        __source: {
-          fileName: _jsxFileName,
-          lineNumber: 74
-        },
-        __self: this
-      }));
-    }));
-  }));
-};
-/** 
- * [ Video ]  
- * 
- */
-
-
-var VideoCell = function VideoCell(props) {
-  var ratioParts = props.ratio.split(':'),
-      height = 100 * ratioParts[1] / ratioParts[0],
-      align = props.align === 'center' ? 'none' : props.align;
-  return React.createElement(RenderedCellWrap, Object.assign({}, props, {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 94
-    },
-    __self: this
-  }), React.createElement(HeightHelper, Object.assign({}, props, {
-    height: height,
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 95
-    },
-    __self: this
-  }), React.createElement("span", {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 96
-    },
-    __self: this
-  })), React.createElement("div", {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 98
-    },
-    __self: this
-  }, React.createElement(RenderedCellImage, Object.assign({}, props, {
-    align: align,
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 99
-    },
-    __self: this
-  }), React.createElement(RenderedLabel, {
-    __source: {
-      fileName: _jsxFileName,
-      lineNumber: 100
-    },
-    __self: this
-  }, "VIDEO"))));
-};
+        children: /*#__PURE__*/_jsx(RenderedLabel, {
+          children: props.label || ''
+        })
+      })
+    })]
+  });
+}
+function TextCell(props) {
+  const align = props.align === 'center' ? 'none' : props.align;
+  const columns = Number(props.columns) || 1;
+  const lines = Number(props.lines) || 1;
+  const columnSize = 100 / columns;
+  return /*#__PURE__*/_jsx(RenderedTextCellWrap, {
+    ...props,
+    children: Array.from({
+      length: columns
+    }, (_, columnIndex) => /*#__PURE__*/_jsx(TextColumn, {
+      width: columnSize,
+      children: Array.from({
+        length: lines
+      }, (_, lineIndex) => /*#__PURE__*/_jsx(RenderedTextLine, {
+        ...props,
+        align: align,
+        children: /*#__PURE__*/_jsx("div", {})
+      }, `column-${columnIndex}-line-${lineIndex}`))
+    }, `column-${columnIndex}`))
+  });
+}
+function VideoCell(props) {
+  const ratioParts = String(props.ratio || '1:1').split(':');
+  const height = 100 * ratioParts[1] / ratioParts[0];
+  const align = props.align === 'center' ? 'none' : props.align;
+  return /*#__PURE__*/_jsxs(RenderedCellWrap, {
+    ...props,
+    children: [/*#__PURE__*/_jsx(HeightHelper, {
+      ...props,
+      height: height,
+      children: /*#__PURE__*/_jsx("span", {})
+    }), /*#__PURE__*/_jsx("div", {
+      children: /*#__PURE__*/_jsx(RenderedCellImage, {
+        ...props,
+        align: align,
+        children: /*#__PURE__*/_jsx(RenderedLabel, {
+          children: "VIDEO"
+        })
+      })
+    })]
+  });
+}
