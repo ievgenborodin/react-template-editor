@@ -1,4 +1,5 @@
 const path = require('path')
+const TerserPlugin = require('minimizer-webpack-plugin')
 const WebpackNotifierPlugin = require('webpack-notifier')
 
 const isProduction = process.env.NODE_ENV === 'production'
@@ -25,6 +26,10 @@ module.exports = {
             }
         ]
     },
+    optimization: {
+        minimize: isProduction,
+        minimizer: isProduction ? [new TerserPlugin()] : []
+    },
     plugins: [
         new WebpackNotifierPlugin({
             title: 'TemplateEditor',
@@ -32,5 +37,13 @@ module.exports = {
             alwaysNotify: true,
             excludeWarnings: true
         })
-    ]
+    ],
+    devServer: {
+        static: {
+            directory: path.resolve(__dirname, './public')
+        },
+        port: Number(process.env.PORT) || 8000,
+        hot: true,
+        open: false
+    }
 }
